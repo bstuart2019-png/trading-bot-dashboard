@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading bot results</title>
+<meta name="claude:search" content="A one-page KPI dashboard for an automated three-strategy paper trading bot. Switch between today, this week, this month and all time to see balance, gain or loss, number of trades with wins and losses, and a trend chart of each strategy against the S&amp;P 500. Clean white cards with a line chart and a strategy comparison table.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --border: #e6e6e2;
+  --grid: #ececea;
+  --text: #191919;
+  --text-2: #666666;
+  --up: #006c10;
+  --down: #c62a2b;
+  --s-total: #191919;
+  --s-A: #257de0;
+  --s-B: #f47230;
+  --s-C: #00b894;
+  --s-D: #6a4ce2;
+  --s-E: #ee7fac;
+  --s-F: #008a17;
+  --s-spy: #9a9a9a;
+  --seg-bg: #ececea;
+  --seg-on: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111;
+    --surface: #191919;
+    --border: #2c2c2c;
+    --grid: #262626;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --up: #3ccf55;
+    --down: #eb6263;
+    --s-total: #efefef;
+    --s-A: #338ced;
+    --s-B: #e76624;
+    --s-C: #00a888;
+    --s-D: #9887ef;
+    --s-E: #e24d8b;
+    --s-F: #0aac23;
+    --s-spy: #777777;
+    --seg-bg: #232323;
+    --seg-on: #333333;
+  }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111111;
+    --surface: #191919;
+    --border: #2c2c2c;
+    --grid: #262626;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --up: #3ccf55;
+    --down: #eb6263;
+    --s-total: #efefef;
+    --s-A: #338ced;
+    --s-B: #e76624;
+    --s-C: #00a888;
+    --s-D: #9887ef;
+    --s-E: #e24d8b;
+    --s-F: #0aac23;
+    --s-spy: #777777;
+    --seg-bg: #232323;
+    --seg-on: #333333;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+h1 { font-size: 22px; font-weight: 650; margin: 0 0 2px; letter-spacing: -0.01em; }
+.sub { color: var(--text-2); font-size: 13px; }
+.demo { background: #fff4d6; color: #6b4b00; border: 1px solid #f2d27a; border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 18px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .demo { background: #3a2f12; color: #f6d98a; border-color: #5c4a18; } }
+
+.seg { display: inline-flex; background: var(--seg-bg); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button {
+  border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 550;
+  padding: 7px 14px; border-radius: 8px; cursor: pointer; min-height: 34px;
+}
+.seg button[aria-pressed="true"] { background: var(--seg-on); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.seg button:focus-visible { outline: 2px solid var(--s-A); outline-offset: 1px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile { padding: 16px 18px; }
+.tile .k { color: var(--text-2); font-size: 13px; margin-bottom: 6px; }
+.tile .v { font-size: 24px; white-space: nowrap; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.tile .d { font-size: 13px; color: var(--text-2); margin-top: 6px; }
+.avg { font-size: 15px; font-weight: 550; margin-left: 6px; letter-spacing: 0; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+
+.chart-card { padding: 16px 18px 10px; margin-bottom: 12px; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.chart-head h2, .section h2, .controls h2 { font-size: 15px; font-weight: 650; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; border-radius: 2px; }
+.legend i.dash { border-top-style: dashed; }
+.plot { position: relative; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.axis text { fill: var(--text-2); font-size: 11px; }
+.grid line { stroke: var(--grid); }
+.zero { stroke: var(--text-2); stroke-opacity: .45; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  min-width: 170px; display: none; z-index: 2;
+}
+.tip .h { font-weight: 650; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.tip i { display: inline-block; width: 10px; height: 0; border-top: 2px solid; }
+
+.section { padding: 16px 18px; margin-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: right; font-weight: 550; color: var(--text-2); font-size: 12px; padding: 10px 8px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+tr:last-child td { border-bottom: 0; }
+tr.total td { font-weight: 650; }
+.name { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.scroll { overflow-x: auto; }
+.fee { font-size: 11px; color: var(--text-2); }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; margin-left: 6px; border: 1px solid var(--border); color: var(--text-2); }
+.badge.stopped { border-color: var(--down); color: var(--down); }
+.badge.trading { border-color: var(--up); color: var(--up); }
+@media (max-width: 760px) { .badge { display: none; } }
+.small { font-size: 13px; margin-top: 4px; }
+.log { list-style: none; margin: 10px 0 0; padding: 0; }
+.log li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.log li:last-child { border-bottom: 0; }
+.log .top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.log .when { color: var(--text-2); font-size: 12px; }
+.log .why { color: var(--text-2); font-size: 13px; margin-top: 3px; }
+.set { font-size: 13px; margin: 8px 0; }
+.set b { margin-right: 6px; }
+.dot.sq { border-radius: 2px; background: var(--text-2); }
+.two { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.muted { color: var(--text-2); }
+details { margin-top: 8px; font-size: 13px; }
+summary { cursor: pointer; color: var(--text-2); }
+.controls { padding: 16px 18px; margin-top: 12px; }
+.controls .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.status i { width: 10px; height: 10px; border-radius: 50%; background: var(--text-2); display: inline-block; }
+.status.on i { background: var(--up); }
+.status.off i { background: var(--down); }
+.srv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.srv-cols h3 { font-size: 13px; margin: 8px 0 4px; }
+@media (max-width: 760px) { .srv-cols { grid-template-columns: 1fr; } }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px;
+  border-radius: 12px; font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.btn.danger { border-color: var(--down); color: var(--down); }
+.btn.solid-danger { background: var(--down); border-color: var(--down); color: #fff; }
+.btn:focus-visible { outline: 2px solid var(--s-A); outline-offset: 2px; }
+.confirm { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--down); font-size: 14px; }
+.controls .note { font-size: 13px; color: var(--text-2); margin-top: 10px; }
+.reload { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 20px; text-align: center; font-size: 13px; }
+.reload button {
+  font: inherit; font-size: 16px; font-weight: 600; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; min-height: 44px; padding: 10px 28px; cursor: pointer;
+}
+.reload button:active { transform: scale(.98); }
+.reload button:disabled { opacity: .6; }
+.reload button:focus-visible { outline: 2px solid var(--s-A); outline-offset: 2px; }
+footer { color: var(--text-2); font-size: 12px; margin-top: 18px; line-height: 1.6; }
+
+.mob { display: none; }
+@media (max-width: 1000px) and (min-width: 761px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles .wide { grid-column: 1 / -1; }
+  .tile .v { font-size: 22px; }
+  main { padding: 18px 12px 36px; }
+  .seg { width: 100%; }
+  .seg button { flex: 1; padding: 7px 4px; }
+  .opt { display: none; }
+  .mob { display: table-cell; }
+  table { font-size: 13px; }
+  th, td { padding-left: 4px; padding-right: 4px; }
+  .section, .chart-card { padding-left: 14px; padding-right: 14px; }
+}
+.nw { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <div id="demo" class="demo" hidden>Sample data: these numbers are made up to show the design. The live page fills in from the bot's real trades.</div>
+  <header>
+    <div>
+      <h1>Trading bot results</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="seg" role="group" aria-label="Time period" id="seg">
+      <button data-p="today">Today</button>
+      <button data-p="week">Week</button>
+      <button data-p="month">Month</button>
+      <button data-p="all">All time</button>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <div class="card tile"><div class="k">Balance</div><div class="v" id="t-bal"></div><div class="d" id="t-bal-d"></div></div>
+    <div class="card tile"><div class="k" id="t-pnl-k">Gain / loss</div><div class="v" id="t-pnl"></div><div class="d" id="t-pnl-d"></div></div>
+    <div class="card tile"><div class="k">Trades</div><div class="v"><span id="t-tr"></span><span id="t-avg"></span></div><div class="d" id="t-tr-d"></div></div>
+    <div class="card tile"><div class="k">Won / lost on trades</div><div class="v" id="t-wl"></div><div class="d" id="t-wl-d"></div></div>
+    <div class="card tile wide"><div class="k" id="t-safe-k">Treasury stash</div><div class="v" id="t-safe"></div><div class="d" id="t-safe-d"></div></div>
+  </section>
+
+  <section class="card chart-card">
+    <div class="chart-head">
+      <h2 id="chart-title">Trend</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="plot" id="plot"><svg id="svg" role="img" aria-label="Return over the period"></svg><div class="tip" id="tip"></div></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table id="pts"></table></div></details>
+  </section>
+
+  <section class="card section">
+    <h2>By strategy</h2>
+    <div class="scroll"><table id="strat"></table></div>
+  </section>
+
+  <section class="card section" id="srv" hidden>
+    <h2>Server (practice)</h2>
+    <div class="row"><span class="status" id="srv-st"><i></i><span id="srv-t"></span></span></div>
+    <div class="muted small" id="srv-note"></div>
+    <div class="scroll"><table id="srv-sum"></table></div>
+    <details><summary>Today's buys, side by side</summary><div class="srv-cols"><div><h3>Server</h3><div class="scroll"><table id="srv-a"></table></div></div><div><h3>GitHub</h3><div class="scroll"><table id="srv-b"></table></div></div></div></details>
+  </section>
+
+  <section class="card section" id="learn" hidden>
+    <h2>Decision log</h2>
+    <div class="muted small">The bot tunes one setting at a time, within your limits, when the results back it up.</div>
+    <ul class="log" id="log"></ul>
+    <details><summary>Current settings</summary><div id="settings"></div></details>
+  </section>
+
+  <section class="card section">
+    <h2>Recent closed trades</h2>
+    <div class="scroll"><table id="recent"></table></div>
+  </section>
+
+  <section class="card controls" id="controls" hidden>
+    <h2>Controls</h2>
+    <div class="row">
+      <span class="status" id="status"><i></i><span id="status-t"></span></span>
+    </div>
+    <div class="row muted" id="crypto-st" hidden></div>
+    <div class="row">
+      <a class="btn" id="pause" target="_blank" rel="noopener"></a>
+      <button class="btn danger" id="sellall" type="button">Sell all</button>
+    </div>
+    <div class="confirm" id="confirm" hidden>
+      <b>Sell everything?</b> This sells every stock and crypto position and pauses trading so nothing is bought back.
+      The Treasury stash is kept. If the stock market is closed, stock sales go through at the next open.
+      On GitHub, tap <b>Run workflow</b>, choose <b>sell-all</b>, type <b>SELL ALL</b> in the confirm box, then Run.
+      <div class="row">
+        <a class="btn solid-danger" id="sell-go" target="_blank" rel="noopener">Continue to GitHub</a>
+        <button class="btn" id="sell-cancel" type="button">Cancel</button>
+      </div>
+    </div>
+    <div class="note" id="ctl-note"></div>
+  </section>
+  <div class="reload">
+    <button id="reload" type="button">Reload</button>
+    <div class="muted" id="fresh" aria-live="polite"></div>
+  </div>
+  <footer id="foot"></footer>
+</main>
+<script>
+let DATA = {"generated":"Sat Dec 26, 7:05 AM ET","generated_iso":"2026-12-26T07:05:46.219162-05:00","start":"2026-12-16","start_equity":100000.0,"strategies":[{"key":"momentum","tag":"A","label":"A Momentum","alloc":28333.33},{"key":"meanrev","tag":"B","label":"B Mean reversion (retired)","alloc":586.35},{"key":"trend","tag":"C","label":"C Trend","alloc":28333.33},{"key":"crypto","tag":"D","label":"D Crypto","alloc":5000.0},{"key":"gapper","tag":"E","label":"E Small-cap gappers","alloc":5000.0},{"key":"dipbuy","tag":"F","label":"F SPY/QQQ dips","alloc":32746.98}],"crypto":{"state":"trading","session_pnl":-54.45,"limit":1000.0,"since":"Thu 1:00 PM"},"benchmark":"SPY","safe_symbol":"SGOV","fee_rates":{"sec_per_million":20.6,"taf_per_share":0.000195,"taf_max":9.79},"open_positions":{"momentum":0,"meanrev":0,"trend":3,"crypto":3,"gapper":0,"dipbuy":0,"total":6},"parked":{"momentum":26546.52,"meanrev":0,"trend":0,"crypto":0,"gapper":4764.76,"dipbuy":31688.04,"total":62999.32},"park_symbol":"VOO","park_by":{"momentum":"VOO","meanrev":"VOO","trend":"VOO","crypto":"VOO","gapper":"VOO","dipbuy":"BIL"},"periods":{"today":{"label":"Last session (Thu Dec 24)","points":[{"t":"2026-12-23T16:00:00-05:00","label":"Prev. close","momentum":28415.59,"momentum_pct":0.0,"meanrev":41.89,"meanrev_pct":0.0,"trend":30184.14,"trend_pct":0.0,"crypto":4781.49,"crypto_pct":0.0,"gapper":5078.67,"gapper_pct":0.0,"dipbuy":32916.98,"dipbuy_pct":0.0,"safe":199.41,"safe_pct":0.0,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101418.82,"total_pct":0.0,"spy_pct":0.0},{"t":"2026-12-24T09:45:00-05:00","label":"9:45 AM","momentum":28563.11,"momentum_pct":0.519,"meanrev":41.89,"meanrev_pct":0.0,"trend":30324.08,"trend_pct":0.464,"crypto":4835.81,"crypto_pct":1.136,"gapper":5105.76,"gapper_pct":0.533,"dipbuy":32916.88,"dipbuy_pct":-0.0,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101787.65,"total_pct":0.364,"spy_pct":0.568},{"t":"2026-12-24T10:00:00-05:00","label":"10:00 AM","momentum":28564.51,"momentum_pct":0.524,"meanrev":41.89,"meanrev_pct":0.0,"trend":30353.94,"trend_pct":0.563,"crypto":4853.35,"crypto_pct":1.503,"gapper":5095.56,"gapper_pct":0.333,"dipbuy":32916.88,"dipbuy_pct":-0.0,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101826.25,"total_pct":0.402,"spy_pct":0.592},{"t":"2026-12-24T10:15:00-05:00","label":"10:15 AM","momentum":28584.63,"momentum_pct":0.595,"meanrev":41.89,"meanrev_pct":0.0,"trend":30524.96,"trend_pct":1.129,"crypto":4853.35,"crypto_pct":1.503,"gapper":5087.48,"gapper_pct":0.173,"dipbuy":32916.88,"dipbuy_pct":-0.0,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":102009.31,"total_pct":0.582,"spy_pct":0.734},{"t":"2026-12-24T10:30:00-05:00","label":"10:30 AM","momentum":28578.24,"momentum_pct":0.572,"meanrev":41.89,"meanrev_pct":0.0,"trend":30476.05,"trend_pct":0.967,"crypto":4853.35,"crypto_pct":1.503,"gapper":5078.38,"gapper_pct":-0.006,"dipbuy":32916.78,"dipbuy_pct":-0.001,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101944.81,"total_pct":0.519,"spy_pct":0.726},{"t":"2026-12-24T10:45:00-05:00","label":"10:45 AM","momentum":28579.08,"momentum_pct":0.575,"meanrev":41.89,"meanrev_pct":0.0,"trend":30496.06,"trend_pct":1.033,"crypto":4853.35,"crypto_pct":1.503,"gapper":5069.28,"gapper_pct":-0.185,"dipbuy":32916.78,"dipbuy_pct":-0.001,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101956.55,"total_pct":0.53,"spy_pct":0.758},{"t":"2026-12-24T11:00:00-05:00","label":"11:00 AM","momentum":28596.83,"momentum_pct":0.638,"meanrev":41.89,"meanrev_pct":0.0,"trend":30470.1,"trend_pct":0.947,"crypto":4866.23,"crypto_pct":1.772,"gapper":5068.86,"gapper_pct":-0.193,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101976.14,"total_pct":0.55,"spy_pct":0.748},{"t":"2026-12-24T11:15:00-05:00","label":"11:15 AM","momentum":28690.72,"momentum_pct":0.968,"meanrev":41.89,"meanrev_pct":0.0,"trend":30471.89,"trend_pct":0.953,"crypto":4866.23,"crypto_pct":1.772,"gapper":5070.5,"gapper_pct":-0.161,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":102073.46,"total_pct":0.645,"spy_pct":0.777},{"t":"2026-12-24T11:30:00-05:00","label":"11:30 AM","momentum":28674.87,"momentum_pct":0.912,"meanrev":41.89,"meanrev_pct":0.0,"trend":30527.93,"trend_pct":1.139,"crypto":4866.23,"crypto_pct":1.772,"gapper":5071.87,"gapper_pct":-0.134,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":102115.02,"total_pct":0.686,"spy_pct":0.794},{"t":"2026-12-24T11:45:00-05:00","label":"11:45 AM","momentum":28682.32,"momentum_pct":0.939,"meanrev":41.89,"meanrev_pct":0.0,"trend":30491.29,"trend_pct":1.018,"crypto":4866.23,"crypto_pct":1.772,"gapper":5066.34,"gapper_pct":-0.243,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":102080.29,"total_pct":0.652,"spy_pct":0.669},{"t":"2026-12-24T12:00:00-05:00","label":"12:00 PM","momentum":28699.53,"momentum_pct":0.999,"meanrev":41.89,"meanrev_pct":0.0,"trend":30442.27,"trend_pct":0.855,"crypto":4867.59,"crypto_pct":1.801,"gapper":5068.86,"gapper_pct":-0.193,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":102052.37,"total_pct":0.625,"spy_pct":0.738},{"t":"2026-12-24T12:15:00-05:00","label":"12:15 PM","momentum":28686.84,"momentum_pct":0.955,"meanrev":41.89,"meanrev_pct":0.0,"trend":30450.48,"trend_pct":0.882,"crypto":4867.59,"crypto_pct":1.801,"gapper":5066.62,"gapper_pct":-0.237,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":102045.65,"total_pct":0.618,"spy_pct":0.72},{"t":"2026-12-24T12:30:00-05:00","label":"12:30 PM","momentum":28681.81,"momentum_pct":0.937,"meanrev":41.89,"meanrev_pct":0.0,"trend":30487.95,"trend_pct":1.007,"crypto":4867.59,"crypto_pct":1.801,"gapper":5071.73,"gapper_pct":-0.137,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":102083.19,"total_pct":0.655,"spy_pct":0.788},{"t":"2026-12-24T12:45:00-05:00","label":"12:45 PM","momentum":28677.93,"momentum_pct":0.923,"meanrev":41.89,"meanrev_pct":0.0,"trend":30367.57,"trend_pct":0.608,"crypto":4867.59,"crypto_pct":1.801,"gapper":5063.12,"gapper_pct":-0.306,"dipbuy":32932.1,"dipbuy_pct":0.046,"safe":199.48,"safe_pct":0.035,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101950.33,"total_pct":0.524,"spy_pct":0.639},{"t":"2026-12-24T13:00:00-05:00","label":"1:00 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4847.66,"crypto_pct":1.384,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101976.61,"total_pct":0.55,"spy_pct":0.768},{"t":"2026-12-24T13:15:00-05:00","label":"1:15 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4847.66,"crypto_pct":1.384,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101976.61,"total_pct":0.55,"spy_pct":0.768},{"t":"2026-12-24T13:30:00-05:00","label":"1:30 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4847.66,"crypto_pct":1.384,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101976.61,"total_pct":0.55,"spy_pct":0.768},{"t":"2026-12-24T13:45:00-05:00","label":"1:45 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4847.66,"crypto_pct":1.384,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101976.61,"total_pct":0.55,"spy_pct":0.768},{"t":"2026-12-24T14:00:00-05:00","label":"2:00 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4794.53,"crypto_pct":0.273,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101923.48,"total_pct":0.498,"spy_pct":0.768},{"t":"2026-12-24T14:15:00-05:00","label":"2:15 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4794.53,"crypto_pct":0.273,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101923.48,"total_pct":0.498,"spy_pct":0.768},{"t":"2026-12-24T14:30:00-05:00","label":"2:30 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4794.53,"crypto_pct":0.273,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101923.48,"total_pct":0.498,"spy_pct":0.768},{"t":"2026-12-24T14:45:00-05:00","label":"2:45 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4794.53,"crypto_pct":0.273,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101923.48,"total_pct":0.498,"spy_pct":0.768},{"t":"2026-12-24T15:00:00-05:00","label":"3:00 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4769.05,"crypto_pct":-0.26,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101898.01,"total_pct":0.472,"spy_pct":0.768},{"t":"2026-12-24T15:15:00-05:00","label":"3:15 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4769.05,"crypto_pct":-0.26,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101898.01,"total_pct":0.472,"spy_pct":0.768},{"t":"2026-12-24T15:30:00-05:00","label":"3:30 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4769.05,"crypto_pct":-0.26,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101898.01,"total_pct":0.472,"spy_pct":0.768},{"t":"2026-12-24T15:45:00-05:00","label":"3:45 PM","momentum":28709.49,"momentum_pct":1.034,"meanrev":41.89,"meanrev_pct":0.0,"trend":30372.16,"trend_pct":0.623,"crypto":4769.05,"crypto_pct":-0.26,"gapper":5071.45,"gapper_pct":-0.142,"dipbuy":32933.83,"dipbuy_pct":0.051,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101898.01,"total_pct":0.472,"spy_pct":0.768},{"t":"2026-12-26T07:05:46.219162-05:00","label":"Now","momentum":28711.83,"momentum_pct":1.043,"meanrev":41.89,"meanrev_pct":0.0,"trend":30363.99,"trend_pct":0.596,"crypto":4793.21,"crypto_pct":0.245,"gapper":5071.87,"gapper_pct":-0.134,"dipbuy":32930.36,"dipbuy_pct":0.041,"safe":255.48,"safe_pct":28.118,"safe_cost":255.35,"safe_cost_pct":28.085,"total":101913.29,"total_pct":0.488,"spy_pct":0.788}],"kpis":{"momentum":{"trades":2,"orders":15,"wins":1,"losses":1,"gains":122.97,"loss_amt":-17.88,"avg_trade_pct":0.462,"pnl":296.25,"fees":1.83,"pnl_pct":1.043,"balance":28711.83,"pnl_after_fees":294.42},"meanrev":{"trades":0,"orders":0,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":0.0,"fees":0,"pnl_pct":0.0,"balance":41.89,"pnl_after_fees":0.0},"trend":{"trades":0,"orders":0,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":179.85,"fees":0,"pnl_pct":0.596,"balance":30363.99,"pnl_after_fees":179.85},"crypto":{"trades":4,"orders":8,"wins":3,"losses":1,"gains":61.76,"loss_amt":-7.93,"avg_trade_pct":1.042,"pnl":11.72,"fees":0,"pnl_pct":0.245,"balance":4793.21,"pnl_after_fees":11.72},"gapper":{"trades":0,"orders":5,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":-6.8,"fees":0.12,"pnl_pct":-0.134,"balance":5071.87,"pnl_after_fees":-6.92},"dipbuy":{"trades":0,"orders":4,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":13.38,"fees":0,"pnl_pct":0.041,"balance":32930.36,"pnl_after_fees":13.38},"total":{"trades":6,"orders":32,"wins":4,"losses":2,"gains":184.73,"loss_amt":-25.81,"avg_trade_pct":0.849,"pnl":494.47,"fees":1.95,"pnl_pct":0.488,"balance":101913.29,"pnl_after_fees":492.52},"safe":{"balance":255.48,"put_in":255.35,"added":55.99,"earned":0.13,"earned_pct":0.053,"pnl":0.08}},"spy_pct":0.788,"recent":[{"time":"Dec 25, 11:05 PM","strategy":"D","symbol":"ETHUSD","qty":1.042405862,"pnl":49.52,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"AAVEUSD","qty":16.452445057,"pnl":12.01,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"ADAUSD","qty":236.377907329,"pnl":0.22,"fees":0.0},{"time":"Dec 24, 4:05 PM","strategy":"D","symbol":"DOGEUSD","qty":31633.060122638,"pnl":-7.93,"fees":0.0},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"FBTC","qty":265.2007,"pnl":122.97,"fees":0.3},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"IEMG","qty":162.5362,"pnl":-17.88,"fees":0.28}]},"week":{"label":"This week","points":[{"t":"2026-12-18T16:00:00-05:00","label":"Prev. close","momentum":28596.42,"momentum_pct":0.0,"meanrev":271.71,"meanrev_pct":0.0,"trend":29424.95,"trend_pct":0.0,"crypto":4903.68,"crypto_pct":0.0,"gapper":5045.84,"gapper_pct":0.0,"dipbuy":32816.0,"dipbuy_pct":0.0,"safe":116.98,"safe_pct":0.0,"safe_cost":117.0,"safe_cost_pct":0.0,"total":101058.59,"total_pct":0.0,"spy_pct":0.0},{"t":"2026-12-21T16:00:00-05:00","label":"Mon Dec 21","momentum":28320.63,"momentum_pct":-0.964,"meanrev":189.87,"meanrev_pct":-30.12,"trend":30733.39,"trend_pct":4.447,"crypto":4829.06,"crypto_pct":-1.522,"gapper":5058.44,"gapper_pct":0.25,"dipbuy":32828.6,"dipbuy_pct":0.038,"safe":188.61,"safe_pct":61.225,"safe_cost":188.61,"safe_cost_pct":61.205,"total":101960.0,"total_pct":0.892,"spy_pct":0.562},{"t":"2026-12-22T16:00:00-05:00","label":"Tue Dec 22","momentum":28295.62,"momentum_pct":-1.052,"meanrev":41.89,"meanrev_pct":-84.583,"trend":30187.61,"trend_pct":2.592,"crypto":4829.06,"crypto_pct":-1.522,"gapper":5040.52,"gapper_pct":-0.105,"dipbuy":32862.75,"dipbuy_pct":0.142,"safe":188.61,"safe_pct":61.225,"safe_cost":188.61,"safe_cost_pct":61.205,"total":101257.45,"total_pct":0.197,"spy_pct":0.18},{"t":"2026-12-23T16:00:00-05:00","label":"Wed Dec 23","momentum":28415.59,"momentum_pct":-0.632,"meanrev":41.89,"meanrev_pct":-84.583,"trend":30184.14,"trend_pct":2.58,"crypto":4781.49,"crypto_pct":-2.492,"gapper":5078.67,"gapper_pct":0.651,"dipbuy":32916.98,"dipbuy_pct":0.308,"safe":199.41,"safe_pct":70.464,"safe_cost":199.36,"safe_cost_pct":70.393,"total":101418.82,"total_pct":0.356,"spy_pct":0.969},{"t":"2026-12-26T07:05:46.219162-05:00","label":"Now","momentum":28711.83,"momentum_pct":0.404,"meanrev":41.89,"meanrev_pct":-84.583,"trend":30363.99,"trend_pct":3.191,"crypto":4793.21,"crypto_pct":-2.253,"gapper":5071.87,"gapper_pct":0.516,"dipbuy":32930.36,"dipbuy_pct":0.348,"safe":255.48,"safe_pct":118.394,"safe_cost":255.35,"safe_cost_pct":118.248,"total":101913.29,"total_pct":0.846,"spy_pct":1.765}],"kpis":{"momentum":{"trades":14,"orders":67,"wins":8,"losses":6,"gains":714.92,"loss_amt":-810.6,"avg_trade_pct":0.307,"pnl":115.41,"fees":9.38,"pnl_pct":0.404,"balance":28711.83,"pnl_after_fees":106.03},"meanrev":{"trades":7,"orders":29,"wins":4,"losses":3,"gains":41.94,"loss_amt":-166.54,"avg_trade_pct":-0.162,"pnl":-229.82,"fees":3.97,"pnl_pct":-84.583,"balance":41.89,"pnl_after_fees":-233.79},"trend":{"trades":0,"orders":0,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":939.04,"fees":0,"pnl_pct":3.191,"balance":30363.99,"pnl_after_fees":939.04},"crypto":{"trades":6,"orders":15,"wins":3,"losses":3,"gains":61.76,"loss_amt":-87.13,"avg_trade_pct":-0.126,"pnl":-110.47,"fees":0,"pnl_pct":-2.253,"balance":4793.21,"pnl_after_fees":-110.47},"gapper":{"trades":0,"orders":5,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":26.03,"fees":0.12,"pnl_pct":0.516,"balance":5071.87,"pnl_after_fees":25.91},"dipbuy":{"trades":0,"orders":13,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":114.36,"fees":0.68,"pnl_pct":0.348,"balance":32930.36,"pnl_after_fees":113.68},"total":{"trades":27,"orders":129,"wins":15,"losses":12,"gains":818.61,"loss_amt":-1064.27,"avg_trade_pct":0.089,"pnl":854.7,"fees":14.15,"pnl_pct":0.846,"balance":101913.29,"pnl_after_fees":840.55},"safe":{"balance":255.48,"put_in":255.35,"added":138.35,"earned":0.13,"earned_pct":0.053,"pnl":0.15}},"spy_pct":1.765,"recent":[{"time":"Dec 25, 11:05 PM","strategy":"D","symbol":"ETHUSD","qty":1.042405862,"pnl":49.52,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"AAVEUSD","qty":16.452445057,"pnl":12.01,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"ADAUSD","qty":236.377907329,"pnl":0.22,"fees":0.0},{"time":"Dec 24, 4:05 PM","strategy":"D","symbol":"DOGEUSD","qty":31633.060122638,"pnl":-7.93,"fees":0.0},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"FBTC","qty":265.2007,"pnl":122.97,"fees":0.3},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"IEMG","qty":162.5362,"pnl":-17.88,"fees":0.28},{"time":"Dec 23, 10:05 PM","strategy":"D","symbol":"CRVUSD","qty":12079.171646676,"pnl":-37.57,"fees":0.0},{"time":"Dec 23, 3:41 PM","strategy":"A","symbol":"BXDC","qty":723.0821,"pnl":14.46,"fees":0.39},{"time":"Dec 23, 3:41 PM","strategy":"A","symbol":"DIS","qty":82.9346,"pnl":7.45,"fees":0.26},{"time":"Dec 23, 1:24 PM","strategy":"A","symbol":"USAR","qty":830.6633,"pnl":130.08,"fees":0.29},{"time":"Dec 23, 1:20 PM","strategy":"A","symbol":"USAR","qty":830.6633,"pnl":204.22,"fees":0.29},{"time":"Dec 23, 12:09 PM","strategy":"A","symbol":"ALM","qty":1169.6045,"pnl":-140.35,"fees":0.46}]},"month":{"label":"This month","points":[{"t":"2026-12-16T09:29:00-05:00","label":"Prev. close","momentum":28333.33,"momentum_pct":0.0,"meanrev":586.35,"meanrev_pct":0.0,"trend":28333.33,"trend_pct":0.0,"crypto":5000.0,"crypto_pct":0.0,"gapper":5000.0,"gapper_pct":0.0,"dipbuy":32746.98,"dipbuy_pct":0.0,"total":100000.0,"total_pct":0.0,"safe":0.0,"safe_pct":0.0,"safe_cost":0.0,"safe_cost_pct":0.0,"spy_pct":0.0},{"t":"2026-12-16T16:00:00-05:00","label":"Wed Dec 16","momentum":28390.4,"momentum_pct":0.201,"meanrev":217.95,"meanrev_pct":-62.829,"trend":28165.22,"trend_pct":-0.593,"crypto":5000.0,"crypto_pct":0.0,"gapper":5000.0,"gapper_pct":0.0,"dipbuy":32746.98,"dipbuy_pct":0.0,"safe":0.0,"safe_pct":0.0,"safe_cost":0.0,"safe_cost_pct":0.0,"total":99520.56,"total_pct":-0.479,"spy_pct":1.101},{"t":"2026-12-17T16:00:00-05:00","label":"Thu Dec 17","momentum":28369.22,"momentum_pct":0.127,"meanrev":191.53,"meanrev_pct":-67.335,"trend":29177.34,"trend_pct":2.979,"crypto":5093.09,"crypto_pct":1.862,"gapper":5000.0,"gapper_pct":0.0,"dipbuy":32746.98,"dipbuy_pct":0.0,"safe":6.29,"safe_pct":0.0,"safe_cost":6.29,"safe_cost_pct":0.0,"total":100578.17,"total_pct":0.578,"spy_pct":4.44},{"t":"2026-12-18T16:00:00-05:00","label":"Fri Dec 18","momentum":28596.42,"momentum_pct":0.929,"meanrev":271.71,"meanrev_pct":-53.661,"trend":29424.95,"trend_pct":3.853,"crypto":4903.68,"crypto_pct":-1.926,"gapper":5045.84,"gapper_pct":0.917,"dipbuy":32816.0,"dipbuy_pct":0.211,"safe":116.98,"safe_pct":0.0,"safe_cost":117.0,"safe_cost_pct":0.0,"total":101058.59,"total_pct":1.059,"spy_pct":5.638},{"t":"2026-12-21T16:00:00-05:00","label":"Mon Dec 21","momentum":28320.63,"momentum_pct":-0.045,"meanrev":189.87,"meanrev_pct":-67.618,"trend":30733.39,"trend_pct":8.471,"crypto":4829.06,"crypto_pct":-3.419,"gapper":5058.44,"gapper_pct":1.169,"dipbuy":32828.6,"dipbuy_pct":0.249,"safe":188.61,"safe_pct":0.0,"safe_cost":188.61,"safe_cost_pct":0.0,"total":101960.0,"total_pct":1.96,"spy_pct":6.232},{"t":"2026-12-22T16:00:00-05:00","label":"Tue Dec 22","momentum":28295.62,"momentum_pct":-0.133,"meanrev":41.89,"meanrev_pct":-92.856,"trend":30187.61,"trend_pct":6.545,"crypto":4829.06,"crypto_pct":-3.419,"gapper":5040.52,"gapper_pct":0.81,"dipbuy":32862.75,"dipbuy_pct":0.354,"safe":188.61,"safe_pct":0.0,"safe_cost":188.61,"safe_cost_pct":0.0,"total":101257.45,"total_pct":1.257,"spy_pct":5.828},{"t":"2026-12-23T16:00:00-05:00","label":"Wed Dec 23","momentum":28415.59,"momentum_pct":0.29,"meanrev":41.89,"meanrev_pct":-92.856,"trend":30184.14,"trend_pct":6.532,"crypto":4781.49,"crypto_pct":-4.37,"gapper":5078.67,"gapper_pct":1.573,"dipbuy":32916.98,"dipbuy_pct":0.519,"safe":199.41,"safe_pct":0.0,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101418.82,"total_pct":1.419,"spy_pct":6.662},{"t":"2026-12-26T07:05:46.219162-05:00","label":"Now","momentum":28711.83,"momentum_pct":1.336,"meanrev":41.89,"meanrev_pct":-92.856,"trend":30363.99,"trend_pct":7.167,"crypto":4793.21,"crypto_pct":-4.136,"gapper":5071.87,"gapper_pct":1.437,"dipbuy":32930.36,"dipbuy_pct":0.56,"safe":255.48,"safe_pct":0.0,"safe_cost":255.35,"safe_cost_pct":0.0,"total":101913.29,"total_pct":1.913,"spy_pct":7.503}],"kpis":{"momentum":{"trades":24,"orders":98,"wins":15,"losses":9,"gains":1338.49,"loss_amt":-1374.83,"avg_trade_pct":0.331,"pnl":378.5,"fees":14.07,"pnl_pct":1.336,"balance":28711.83,"pnl_after_fees":364.43},"meanrev":{"trades":22,"orders":77,"wins":8,"losses":14,"gains":512.49,"loss_amt":-1269.41,"avg_trade_pct":-0.365,"pnl":-544.46,"fees":11.15,"pnl_pct":-92.856,"balance":41.89,"pnl_after_fees":-555.61},"trend":{"trades":0,"orders":3,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":2030.66,"fees":0,"pnl_pct":7.167,"balance":30363.99,"pnl_after_fees":2030.66},"crypto":{"trades":19,"orders":41,"wins":7,"losses":12,"gains":153.32,"loss_amt":-349.64,"avg_trade_pct":-0.217,"pnl":-206.79,"fees":0,"pnl_pct":-4.136,"balance":4793.21,"pnl_after_fees":-206.79},"gapper":{"trades":0,"orders":6,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":71.87,"fees":0.12,"pnl_pct":1.437,"balance":5071.87,"pnl_after_fees":71.75},"dipbuy":{"trades":0,"orders":14,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":183.38,"fees":0.68,"pnl_pct":0.56,"balance":32930.36,"pnl_after_fees":182.7},"total":{"trades":65,"orders":239,"wins":30,"losses":35,"gains":2004.3,"loss_amt":-2993.88,"avg_trade_pct":-0.065,"pnl":1913.29,"fees":26.02,"pnl_pct":1.913,"balance":101913.29,"pnl_after_fees":1887.27},"safe":{"balance":255.48,"put_in":255.35,"added":255.35,"earned":0.13,"earned_pct":0.053,"pnl":0.13}},"spy_pct":7.503,"recent":[{"time":"Dec 25, 11:05 PM","strategy":"D","symbol":"ETHUSD","qty":1.042405862,"pnl":49.52,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"AAVEUSD","qty":16.452445057,"pnl":12.01,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"ADAUSD","qty":236.377907329,"pnl":0.22,"fees":0.0},{"time":"Dec 24, 4:05 PM","strategy":"D","symbol":"DOGEUSD","qty":31633.060122638,"pnl":-7.93,"fees":0.0},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"FBTC","qty":265.2007,"pnl":122.97,"fees":0.3},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"IEMG","qty":162.5362,"pnl":-17.88,"fees":0.28},{"time":"Dec 23, 10:05 PM","strategy":"D","symbol":"CRVUSD","qty":12079.171646676,"pnl":-37.57,"fees":0.0},{"time":"Dec 23, 3:41 PM","strategy":"A","symbol":"BXDC","qty":723.0821,"pnl":14.46,"fees":0.39},{"time":"Dec 23, 3:41 PM","strategy":"A","symbol":"DIS","qty":82.9346,"pnl":7.45,"fees":0.26},{"time":"Dec 23, 1:24 PM","strategy":"A","symbol":"USAR","qty":830.6633,"pnl":130.08,"fees":0.29},{"time":"Dec 23, 1:20 PM","strategy":"A","symbol":"USAR","qty":830.6633,"pnl":204.22,"fees":0.29},{"time":"Dec 23, 12:09 PM","strategy":"A","symbol":"ALM","qty":1169.6045,"pnl":-140.35,"fees":0.46}]},"all":{"label":"Since Dec 16, 2026","points":[{"t":"2026-12-16T09:29:00-05:00","label":"Start","momentum":28333.33,"momentum_pct":0.0,"meanrev":586.35,"meanrev_pct":0.0,"trend":28333.33,"trend_pct":0.0,"crypto":5000.0,"crypto_pct":0.0,"gapper":5000.0,"gapper_pct":0.0,"dipbuy":32746.98,"dipbuy_pct":0.0,"total":100000.0,"total_pct":0.0,"safe":0.0,"safe_pct":0.0,"safe_cost":0.0,"safe_cost_pct":0.0,"spy_pct":0.0},{"t":"2026-12-16T16:00:00-05:00","label":"Wed Dec 16","momentum":28390.4,"momentum_pct":0.201,"meanrev":217.95,"meanrev_pct":-62.829,"trend":28165.22,"trend_pct":-0.593,"crypto":5000.0,"crypto_pct":0.0,"gapper":5000.0,"gapper_pct":0.0,"dipbuy":32746.98,"dipbuy_pct":0.0,"safe":0.0,"safe_pct":0.0,"safe_cost":0.0,"safe_cost_pct":0.0,"total":99520.56,"total_pct":-0.479,"spy_pct":1.101},{"t":"2026-12-17T16:00:00-05:00","label":"Thu Dec 17","momentum":28369.22,"momentum_pct":0.127,"meanrev":191.53,"meanrev_pct":-67.335,"trend":29177.34,"trend_pct":2.979,"crypto":5093.09,"crypto_pct":1.862,"gapper":5000.0,"gapper_pct":0.0,"dipbuy":32746.98,"dipbuy_pct":0.0,"safe":6.29,"safe_pct":0.0,"safe_cost":6.29,"safe_cost_pct":0.0,"total":100578.17,"total_pct":0.578,"spy_pct":4.44},{"t":"2026-12-18T16:00:00-05:00","label":"Fri Dec 18","momentum":28596.42,"momentum_pct":0.929,"meanrev":271.71,"meanrev_pct":-53.661,"trend":29424.95,"trend_pct":3.853,"crypto":4903.68,"crypto_pct":-1.926,"gapper":5045.84,"gapper_pct":0.917,"dipbuy":32816.0,"dipbuy_pct":0.211,"safe":116.98,"safe_pct":0.0,"safe_cost":117.0,"safe_cost_pct":0.0,"total":101058.59,"total_pct":1.059,"spy_pct":5.638},{"t":"2026-12-21T16:00:00-05:00","label":"Mon Dec 21","momentum":28320.63,"momentum_pct":-0.045,"meanrev":189.87,"meanrev_pct":-67.618,"trend":30733.39,"trend_pct":8.471,"crypto":4829.06,"crypto_pct":-3.419,"gapper":5058.44,"gapper_pct":1.169,"dipbuy":32828.6,"dipbuy_pct":0.249,"safe":188.61,"safe_pct":0.0,"safe_cost":188.61,"safe_cost_pct":0.0,"total":101960.0,"total_pct":1.96,"spy_pct":6.232},{"t":"2026-12-22T16:00:00-05:00","label":"Tue Dec 22","momentum":28295.62,"momentum_pct":-0.133,"meanrev":41.89,"meanrev_pct":-92.856,"trend":30187.61,"trend_pct":6.545,"crypto":4829.06,"crypto_pct":-3.419,"gapper":5040.52,"gapper_pct":0.81,"dipbuy":32862.75,"dipbuy_pct":0.354,"safe":188.61,"safe_pct":0.0,"safe_cost":188.61,"safe_cost_pct":0.0,"total":101257.45,"total_pct":1.257,"spy_pct":5.828},{"t":"2026-12-23T16:00:00-05:00","label":"Wed Dec 23","momentum":28415.59,"momentum_pct":0.29,"meanrev":41.89,"meanrev_pct":-92.856,"trend":30184.14,"trend_pct":6.532,"crypto":4781.49,"crypto_pct":-4.37,"gapper":5078.67,"gapper_pct":1.573,"dipbuy":32916.98,"dipbuy_pct":0.519,"safe":199.41,"safe_pct":0.0,"safe_cost":199.36,"safe_cost_pct":0.0,"total":101418.82,"total_pct":1.419,"spy_pct":6.662},{"t":"2026-12-26T07:05:46.219162-05:00","label":"Now","momentum":28711.83,"momentum_pct":1.336,"meanrev":41.89,"meanrev_pct":-92.856,"trend":30363.99,"trend_pct":7.167,"crypto":4793.21,"crypto_pct":-4.136,"gapper":5071.87,"gapper_pct":1.437,"dipbuy":32930.36,"dipbuy_pct":0.56,"safe":255.48,"safe_pct":0.0,"safe_cost":255.35,"safe_cost_pct":0.0,"total":101913.29,"total_pct":1.913,"spy_pct":7.503}],"kpis":{"momentum":{"trades":24,"orders":98,"wins":15,"losses":9,"gains":1338.49,"loss_amt":-1374.83,"avg_trade_pct":0.331,"pnl":378.5,"fees":14.07,"pnl_pct":1.336,"balance":28711.83,"pnl_after_fees":364.43},"meanrev":{"trades":22,"orders":77,"wins":8,"losses":14,"gains":512.49,"loss_amt":-1269.41,"avg_trade_pct":-0.365,"pnl":-544.46,"fees":11.15,"pnl_pct":-92.856,"balance":41.89,"pnl_after_fees":-555.61},"trend":{"trades":0,"orders":3,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":2030.66,"fees":0,"pnl_pct":7.167,"balance":30363.99,"pnl_after_fees":2030.66},"crypto":{"trades":19,"orders":41,"wins":7,"losses":12,"gains":153.32,"loss_amt":-349.64,"avg_trade_pct":-0.217,"pnl":-206.79,"fees":0,"pnl_pct":-4.136,"balance":4793.21,"pnl_after_fees":-206.79},"gapper":{"trades":0,"orders":6,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":71.87,"fees":0.12,"pnl_pct":1.437,"balance":5071.87,"pnl_after_fees":71.75},"dipbuy":{"trades":0,"orders":14,"wins":0,"losses":0,"gains":0,"loss_amt":0,"avg_trade_pct":null,"pnl":183.38,"fees":0.68,"pnl_pct":0.56,"balance":32930.36,"pnl_after_fees":182.7},"total":{"trades":65,"orders":239,"wins":30,"losses":35,"gains":2004.3,"loss_amt":-2993.88,"avg_trade_pct":-0.065,"pnl":1913.29,"fees":26.02,"pnl_pct":1.913,"balance":101913.29,"pnl_after_fees":1887.27},"safe":{"balance":255.48,"put_in":255.35,"added":255.35,"earned":0.13,"earned_pct":0.053,"pnl":0.13}},"spy_pct":7.503,"recent":[{"time":"Dec 25, 11:05 PM","strategy":"D","symbol":"ETHUSD","qty":1.042405862,"pnl":49.52,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"AAVEUSD","qty":16.452445057,"pnl":12.01,"fees":0.0},{"time":"Dec 25, 4:05 PM","strategy":"D","symbol":"ADAUSD","qty":236.377907329,"pnl":0.22,"fees":0.0},{"time":"Dec 24, 4:05 PM","strategy":"D","symbol":"DOGEUSD","qty":31633.060122638,"pnl":-7.93,"fees":0.0},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"FBTC","qty":265.2007,"pnl":122.97,"fees":0.3},{"time":"Dec 24, 12:40 PM","strategy":"A","symbol":"IEMG","qty":162.5362,"pnl":-17.88,"fees":0.28},{"time":"Dec 23, 10:05 PM","strategy":"D","symbol":"CRVUSD","qty":12079.171646676,"pnl":-37.57,"fees":0.0},{"time":"Dec 23, 3:41 PM","strategy":"A","symbol":"BXDC","qty":723.0821,"pnl":14.46,"fees":0.39},{"time":"Dec 23, 3:41 PM","strategy":"A","symbol":"DIS","qty":82.9346,"pnl":7.45,"fees":0.26},{"time":"Dec 23, 1:24 PM","strategy":"A","symbol":"USAR","qty":830.6633,"pnl":130.08,"fees":0.29},{"time":"Dec 23, 1:20 PM","strategy":"A","symbol":"USAR","qty":830.6633,"pnl":204.22,"fees":0.29},{"time":"Dec 23, 12:09 PM","strategy":"A","symbol":"ALM","qty":1169.6045,"pnl":-140.35,"fees":0.46}]}},"alpaca_equity":101956.82,"trading":"on","learning":{"started":"2026-12-18T15:11:13.190759-05:00","current":{"momentum":{"version":2,"settings":{"vol_mult":1.2,"max_extension_pct":3.0,"stop_pct":1.5,"reward_risk":2.45,"last_entry_hhmm":1500,"min_price":5.0,"min_open_rvol":1.5,"min_atr_pct":1.0,"wait_near_pct":1.0,"entry_limit_pct":0.5}},"meanrev":{"version":2,"settings":{"vwap_dip_pct":0.75,"rsi_max":31,"stop_pct":2.0,"min_target_pct":1.0,"last_entry_hhmm":1500,"skip_news_hours":24,"max_hold_min":90,"pullback_mode":1,"up_day_min_pct":0.5,"pullback_min_pct":0.75,"pb_rsi2_max":10.0,"pb_sma_long":200,"pb_exit_sma":5,"pb_max_hold_days":5,"pb_stop_pct":8.0,"pb_min_price":10.0}},"trend":{"version":3,"settings":{"sma_fast":20,"sma_slow":50,"lookback_days":5,"stop_pct":7.0,"min_return_pct":0.0,"min_high_ratio":0.9,"spy_sma":200}},"crypto":{"version":1,"settings":{"rsi_dip":40,"breakout_hours":24,"stop_pct":5.0,"target_pct":8.0,"sma_fast":20,"sma_slow":50,"daily_sma":20,"min_12wk_return_pct":0.0,"slow_gate":0,"ride_max_rsi":70,"ride_near_pct":1.5}},"gapper":{"version":3,"settings":{"min_gap_pct":14.0,"min_rvol":3.0,"min_price":5.0,"max_price":20.0,"vol_mult":1.1,"max_risk_pct":8.0,"stop_buffer_pct":0.5,"reward_risk":2.0,"last_entry_hhmm":1030,"max_gap_pct":100.0,"exit_by_hhmm":1100,"max_hold_min":60,"kill_after_trades":30,"wait_near_pct":1.0,"entry_limit_pct":0.5}},"dipbuy":{"version":2,"settings":{"rsi2_max":5.0,"ibs_max":0.23,"exit_ibs":0.8,"exit_sma":5,"max_hold_days":5,"stop_pct":7.0,"position_pct":50.0}}},"log":[{"time":"Dec 24, 9:30 AM","strategy":"E","param":"min_gap_pct","old":20.0,"new":14.0,"action":"looser","reason":"no buys in 2 trading days: be less picky so it can learn","n":0,"win_rate":0.0,"avg_pct":0.0,"to_version":3},{"time":"Dec 24, 9:30 AM","strategy":"C","param":"lookback_days","old":11,"new":5,"action":"looser","reason":"no buys in 2 trading days: be less picky so it can learn","n":0,"win_rate":0.0,"avg_pct":0.0,"to_version":3},{"time":"Dec 22, 10:25 AM","strategy":"A","param":"reward_risk","old":2.0,"new":2.45,"action":"let winners run","reason":"winning 62% at +0.23% per trade: aim a little higher","n":13,"win_rate":0.6153846153846154,"avg_pct":0.23098400264544444,"to_version":2},{"time":"Dec 22, 9:30 AM","strategy":"F","param":"ibs_max","old":0.2,"new":0.23,"action":"looser","reason":"no buys in 2 trading days: be less picky so it can learn","n":0,"win_rate":0.0,"avg_pct":0.0,"to_version":2},{"time":"Dec 22, 9:30 AM","strategy":"E","param":"vol_mult","old":1.5,"new":1.1,"action":"looser","reason":"no buys in 2 trading days: be less picky so it can learn","n":0,"win_rate":0.0,"avg_pct":0.0,"to_version":2},{"time":"Dec 22, 9:30 AM","strategy":"C","param":"lookback_days","old":20,"new":11,"action":"looser","reason":"no buys in 2 trading days: be less picky so it can learn","n":0,"win_rate":0.0,"avg_pct":0.0,"to_version":2},{"time":"Dec 18, 3:11 PM","strategy":"B","param":"rsi_max","old":35,"new":31,"action":"stricter","reason":"losing -0.47% per trade and winning only 31%: be pickier about entries","n":13,"win_rate":0.3076923076923077,"avg_pct":-0.46879322504525744,"to_version":2}],"killed":{}},"server":{"status":"up","last_seen_min":10,"mode":"shadow","light":true,"server":{"summary":{"buys":37,"avg_move_pct":null,"up":0},"trades":[{"time":"2:11 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"2:21 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"2:31 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"2:42 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"2:52 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"3:02 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"3:12 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"3:22 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"3:32 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"3:42 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"3:53 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"4:03 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"4:13 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"4:23 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"4:33 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"4:43 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"4:54 AM","strategy":"D","symbol":"YFIUSD","price":1458.3,"now":null,"move_pct":null},{"time":"5:34 AM","strategy":"D","symbol":"YFIUSD","price":1458.16,"now":null,"move_pct":null},{"time":"5:55 AM","strategy":"D","symbol":"ETHUSD","price":1574.63,"now":null,"move_pct":null},{"time":"6:05 AM","strategy":"D","symbol":"ETHUSD","price":1573.71,"now":null,"move_pct":null},{"time":"6:15 AM","strategy":"D","symbol":"ETHUSD","price":1574.53,"now":null,"move_pct":null},{"time":"6:25 AM","strategy":"D","symbol":"ETHUSD","price":1571.93,"now":null,"move_pct":null},{"time":"6:35 AM","strategy":"D","symbol":"YFIUSD","price":1463.0,"now":null,"move_pct":null},{"time":"6:45 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null},{"time":"6:56 AM","strategy":"D","symbol":"SUSHIUSD","price":0.13,"now":null,"move_pct":null}]},"github":{"summary":{"buys":0,"avg_move_pct":null,"up":0},"trades":[]}},"repo":"bstuart2019-png/trading-bot"};
+const DEMO = false;
+
+const ALL_SERIES = [
+  { key: "total", name: "Whole account", css: "--s-total", w: 2.5 },
+  { key: "momentum", name: "A Momentum", css: "--s-A", w: 2 },
+  { key: "meanrev", name: "B Mean reversion", css: "--s-B", w: 2 },
+  { key: "trend", name: "C Trend", css: "--s-C", w: 2 },
+  { key: "crypto", name: "D Crypto", css: "--s-D", w: 2 },
+  // Strategy E and any later sleeve: added from the data, colored by its tag letter
+  { key: "spy", name: "SPY (just holding)", css: "--s-spy", w: 2, dash: true },
+];
+// only the strategies this page has data for (crypto appears once it exists)
+let SERIES = ALL_SERIES;
+const col = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const money = (v, sign) => (sign && v > 0 ? "+" : v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2, minimumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
+const pct = (v) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%";
+const cls = (v) => v > 0 ? "up" : v < 0 ? "down" : "";
+const arrow = (v) => v > 0 ? "▲ " : v < 0 ? "▼ " : "";
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+const $ = (id) => document.getElementById(id);
+
+let period = localStorage.getItem("kpi-period") || "today";
+
+function render() {
+  const known = new Set(ALL_SERIES.map(s => s.key));
+  const extra = DATA.strategies.filter(x => !known.has(x.key)).map(x => ({ key: x.key, name: x.label, css: "--s-" + x.tag, w: 2 }));
+  const all = [...ALL_SERIES.slice(0, -1), ...extra, ALL_SERIES[ALL_SERIES.length - 1]];
+  SERIES = all.filter(s => s.key === "total" || s.key === "spy" || DATA.strategies.some(x => x.key === s.key));
+  const P = DATA.periods[period];
+  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === period));
+  const k = P.kpis.total;
+  $("sub").textContent = `${P.label} · updated ${DATA.generated}`;
+
+  $("t-bal").textContent = money(k.balance);
+  const stash = P.kpis.safe.balance;
+  $("t-bal-d").textContent = `Started with ${money(DATA.start_equity)}` + (stash ? ` · ${money(stash)} of it in the stash` : "") +
+    (DATA.parked && DATA.parked.total > 0 ? ` · ${money(DATA.parked.total)} parked in idle-cash funds` : "") +
+    (DATA.alpaca_equity != null ? ` · Alpaca shows ${money(DATA.alpaca_equity)}` : "");
+  $("t-pnl-k").textContent = `Gain / loss · ${P.label.toLowerCase()}`;
+  $("t-pnl").innerHTML = `<span class="${cls(k.pnl)}">${arrow(k.pnl)}${money(k.pnl, true)}</span>`;
+  const vs = P.spy_pct == null ? "" : ` · SPY ${pct(P.spy_pct)}`;
+  $("t-pnl-d").innerHTML = `<span class="${cls(k.pnl_pct)}">${pct(k.pnl_pct)}</span>${vs}` +
+    (k.fees ? `<br><span class="nw">Est. fees ${money(-k.fees, true)}</span> · <span class="nw">after fees <span class="${cls(k.pnl_after_fees)}">${money(k.pnl_after_fees, true)}</span></span>` : "");
+  $("t-tr").textContent = k.trades.toLocaleString();
+  $("t-avg").innerHTML = k.avg_trade_pct == null ? "" : ` <span class="avg ${cls(k.avg_trade_pct)}">${pct(k.avg_trade_pct)} avg</span>`;
+  const rate = k.wins + k.losses ? Math.round(k.wins / (k.wins + k.losses) * 100) + "% won" : "no closed trades yet";
+  $("t-tr-d").textContent = `${plural(k.wins, "win")} · ${plural(k.losses, "loss", "losses")} · ${rate}` +
+    ` · ${DATA.open_positions.total} still open · ${plural(k.orders ?? 0, "order")} filled`;
+  const net = k.gains + k.loss_amt;
+  $("t-wl").innerHTML = `<span class="${cls(net)}">${money(net, true)}</span>`;
+  $("t-wl-d").innerHTML = `<span class="up nw">${money(k.gains, true)} won</span> · <span class="down nw">${money(k.loss_amt, true)} lost</span>`;
+
+  const sf = P.kpis.safe;
+  $("t-safe-k").textContent = `Treasury stash (${DATA.safe_symbol})`;
+  $("t-safe").textContent = money(sf.balance);
+  $("t-safe-d").innerHTML = sf.put_in
+    ? `${money(sf.added, true)} set aside ${P.label.toLowerCase()} · <span class="nw ${cls(sf.earned)}">${money(sf.earned, true)} earned</span>`
+    : "10% of each day's net gain goes here; nothing on losing days";
+  $("chart-title").textContent = `Trend · % return, ${P.label.toLowerCase()}`;
+  $("legend").innerHTML = SERIES.map(s => `<span><i class="${s.dash ? "dash" : ""}" style="border-color:var(${s.css})"></i>${s.name}</span>`).join("");
+  drawChart(P);
+  drawTables(P);
+  renderControls();
+  renderLearning();
+  renderServer();
+}
+
+function drawChart(P) {
+  const pts = P.points;
+  const svg = $("svg");
+  const W = Math.max(320, $("plot").clientWidth), H = W < 560 ? 230 : 290;
+  const m = { l: 46, r: 12, t: 10, b: 26 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const vals = [];
+  pts.forEach(p => SERIES.forEach(s => { const v = p[s.key + "_pct"]; if (v != null) vals.push(v); }));
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  if (hi - lo < 0.5) { hi += 0.25; lo -= 0.25; }
+  const step = niceStep((hi - lo) / 4);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const x = (i) => m.l + (pts.length < 2 ? 0 : i / (pts.length - 1) * (W - m.l - m.r));
+  const y = (v) => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+
+  let g = `<g class="grid">`;
+  for (let v = lo; v <= hi + 1e-9; v += step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+  g += `</g><g class="axis">`;
+  for (let v = lo; v <= hi + 1e-9; v += step) g += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmtTick(v, step)}</text>`;
+  const nLab = Math.min(pts.length, W < 560 ? 4 : 6);
+  const seen = new Set();
+  for (let j = 0; j < nLab; j++) {
+    const i = Math.round(j * (pts.length - 1) / Math.max(1, nLab - 1));
+    if (seen.has(i)) continue; seen.add(i);
+    const anchor = i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle";
+    g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${anchor}">${shortLabel(pts[i].label)}</text>`;
+  }
+  g += `</g><line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}"/>`;
+  // draw SPY and strategies first, whole account last so it sits on top
+  for (const s of [...SERIES].reverse()) {
+    let d = "", pen = false;
+    pts.forEach((p, i) => { const v = p[s.key + "_pct"]; if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" style="stroke:var(${s.css})" stroke-width="${s.w}" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+  }
+  g += `<g id="hover" style="display:none"><line id="hl" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--text-2)" stroke-opacity=".5"/>`;
+  for (const s of SERIES) g += `<circle data-k="${s.key}" r="4.5" style="fill:var(${s.css});stroke:var(--surface)" stroke-width="2"/>`;
+  g += `</g><rect id="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>`;
+  svg.innerHTML = g;
+
+  const tip = $("tip"), hover = svg.querySelector("#hover");
+  const show = (clientX) => {
+    const r = svg.getBoundingClientRect(), sx = (clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((sx - m.l) / ((W - m.l - m.r) / Math.max(1, pts.length - 1)))));
+    const p = pts[i];
+    hover.style.display = "";
+    svg.querySelector("#hl").setAttribute("x1", x(i)); svg.querySelector("#hl").setAttribute("x2", x(i));
+    hover.querySelectorAll("circle").forEach(c => {
+      const v = p[c.dataset.k + "_pct"];
+      if (v == null) { c.style.display = "none"; return; }
+      c.style.display = ""; c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v));
+    });
+    tip.innerHTML = `<div class="h">${p.label}</div>` + SERIES.map(s => {
+      const v = p[s.key + "_pct"]; if (v == null) return "";
+      const amt = s.key === "spy" ? "" : ` <span class="muted">${money(p[s.key])}</span>`;
+      return `<div class="r"><span><i style="border-color:var(${s.css})"></i>${s.name}</span><span>${pct(v)}${amt}</span></div>`;
+    }).join("");
+    tip.style.display = "block";
+    const px = x(i) * r.width / W, tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(r.width - tw, px + (px > r.width / 2 ? -tw - 12 : 12))) + "px";
+    tip.style.top = "8px";
+  };
+  const hide = () => { hover.style.display = "none"; tip.style.display = "none"; };
+  const hit = svg.querySelector("#hit");
+  hit.addEventListener("pointermove", e => show(e.clientX));
+  hit.addEventListener("pointerdown", e => show(e.clientX));
+  hit.addEventListener("pointerleave", hide);
+
+  $("pts").innerHTML = `<tr><th>When</th>${SERIES.map(s => `<th>${s.name}</th>`).join("")}</tr>` +
+    pts.map(p => `<tr><td>${p.label}</td>${SERIES.map(s => `<td>${pct(p[s.key + "_pct"])}</td>`).join("")}</tr>`).join("");
+}
+
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+function fmtTick(v, step) {
+  const dp = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(dp) + "%";
+}
+function shortLabel(l) { return l.replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /, ""); }
+
+function drawTables(P) {
+  const rows = [...DATA.strategies.map(s => ({ ...s, css: "--s-" + s.tag })),
+    { key: "total", label: "Whole account", css: "--s-total", total: true }];
+  $("strat").innerHTML = `<tr><th>Strategy</th><th>Balance</th><th>Gain / loss</th><th class="opt">%</th><th>Trades</th><th class="opt">Win rate</th><th class="opt">Avg / trade</th><th class="opt">Won</th><th class="opt">Lost</th><th class="opt">Est. fees</th><th class="opt">After fees</th><th class="opt">Open</th></tr>` +
+    rows.filter(r => !r.total).map(r => row(r)).join("") + safeRow(P.kpis.safe) + row(rows[rows.length - 1]) +
+    `<tr><td><span class="name"><span class="dot" style="background:var(--s-spy)"></span><span class="opt">SPY (just holding)</span><span class="mob">SPY</span></span></td><td class="muted">—</td><td class="muted opt">—</td><td class="mob ${cls(P.spy_pct)}">${pct(P.spy_pct)}</td><td class="opt ${cls(P.spy_pct)}">${pct(P.spy_pct)}</td><td class="muted">—</td><td class="opt" colspan="7"></td></tr>`;
+
+  function safeRow(k) {
+    return `<tr><td><span class="name"><span class="dot sq"></span><span class="opt">Treasury stash (${DATA.safe_symbol})</span><span class="mob">Stash</span></span></td>
+      <td>${money(k.balance)}</td><td class="${cls(k.pnl)}">${money(k.pnl, true)}</td><td class="opt ${cls(k.earned_pct)}">${pct(k.earned_pct)}</td>
+      <td class="muted">—</td><td class="opt muted" colspan="7" style="text-align:left;padding-left:16px">${money(k.added)} set aside ${P.label.toLowerCase()}, ${money(k.put_in)} in total</td></tr>`;
+  }
+  function cryptoBadge() {
+    const c = DATA.crypto;
+    if (!c) return "";
+    const t = { trading: "trading", waiting: "waits for close", stopped: "stopped" }[c.state] || c.state;
+    const tip = `This session (since ${c.since}): ${money(c.session_pnl, true)}. Stops after losing ${money(c.limit)}.`;
+    return `<span class="badge ${c.state}" title="${tip}">${t}</span>`;
+  }
+  function row(r) {
+      const k = P.kpis[r.key];
+      const rate = k.wins + k.losses ? Math.round(k.wins / (k.wins + k.losses) * 100) + "%" : "—";
+      return `<tr class="${r.total ? "total" : ""}"><td><span class="name"><span class="dot" style="background:var(${r.css})"></span>${r.label}${r.key === "crypto" ? cryptoBadge() : ""}${DATA.learning && DATA.learning.killed && DATA.learning.killed[r.key] ? `<span class="badge stopped" title="Turned off by its kill rule: no new buys">off</span>` : ""}</span></td>
+        <td>${money(k.balance)}${!r.total && DATA.parked && DATA.parked[r.key] > 0 ? `<div class="sub muted" title="Idle cash parked in ${(DATA.park_by||{})[r.key]||DATA.park_symbol}">${money(DATA.parked[r.key])} in ${(DATA.park_by||{})[r.key]||DATA.park_symbol}</div>` : ""}</td><td class="${cls(k.pnl)}">${money(k.pnl, true)}</td><td class="opt ${cls(k.pnl_pct)}">${pct(k.pnl_pct)}</td>
+        <td>${k.trades}</td><td class="opt">${rate}</td><td class="opt ${cls(k.avg_trade_pct)}">${pct(k.avg_trade_pct)}</td><td class="opt up">${money(k.gains, true)}</td><td class="opt down">${money(k.loss_amt, true)}</td><td class="opt">${money(-k.fees, true)}</td><td class="opt ${cls(k.pnl_after_fees)}">${money(k.pnl_after_fees, true)}</td><td class="opt">${DATA.open_positions[r.key]}</td></tr>`;
+  }
+
+
+  const names = Object.fromEntries(DATA.strategies.map(s => [s.tag, s.label]));
+  $("recent").innerHTML = P.recent.length
+    ? `<tr><th>Sold</th><th style="text-align:left">Strategy</th><th style="text-align:left">Stock</th><th class="opt">Shares</th><th>Gain / loss</th></tr>` +
+      P.recent.map(t => `<tr><td style="text-align:left">${t.time}</td><td style="text-align:left"><span class="opt">${names[t.strategy]}</span><span class="mob">${t.strategy}</span></td><td style="text-align:left">${t.symbol}</td><td class="opt">${t.qty.toLocaleString()}</td><td class="${cls(t.pnl)}">${money(t.pnl, true)}${t.fees ? `<div class="fee">fee ${money(-t.fees, true)}</div>` : ""}</td></tr>`).join("")
+    : `<tr><td class="muted">No closed trades in this period yet.</td></tr>`;
+
+  $("foot").innerHTML = `Paper (simulated) account, split between the strategies${DATA.strategies.every(x => x.alloc != null) ? " (starting money: " + DATA.strategies.map(x => x.tag + " " + money(x.alloc)).join(" · ") + ")" : ""}. Gain / loss includes open positions at current prices.
+    Trades counts completed round trips (a buy that was sold), so a stock still held isn't counted until it's sold; "orders filled" counts every buy and sell, like Alpaca's activity list (which also shows the unfilled stop and target orders each buy places). Avg is the average % gained or lost per closed trade. Cash a stock strategy isn't using (above a small reserve) is parked in an S&P 500 fund (${DATA.park_symbol || "VOO"}), or for F in a Treasury bill fund (BIL), and sold when the strategy needs it; it counts in that strategy's balance but not as a trade or an open position. Near each close, 10% of the whole account's net gain for the day (crypto overnight included) is set aside in a Treasury bill fund (the stash) and never traded; nothing is set aside on a losing day. It's paid by the strategies that made money that day, in proportion to their gains. Strategy numbers are before that set-aside so they stay comparable, and the whole account includes the stash.
+    Fees are estimates (paper trading charges none): Alpaca has no commission, but a real account pays on every sale the SEC fee ($${DATA.fee_rates.sec_per_million.toFixed(2)} per $1 million sold) and FINRA's trading activity fee ($${DATA.fee_rates.taf_per_share} per share, at most $${DATA.fee_rates.taf_max.toFixed(2)}), each rounded up to the cent. Crypto (strategy D) has no SEC or FINRA fee; Alpaca's 0.25% crypto fee is already taken out of its balance. D trades only while the stock market is closed and stops for the rest of that session after losing 20% of its 5% share. Slippage isn't included.
+    SPY shows what simply holding the S&amp;P 500 would have done over the same period. Started ${DATA.start}.`;
+}
+
+document.querySelectorAll("#seg button").forEach(b => b.addEventListener("click", () => {
+  period = b.dataset.p; localStorage.setItem("kpi-period", period); render();
+}));
+window.addEventListener("resize", () => drawChart(DATA.periods[period]));
+$("demo").hidden = !DEMO;
+
+// Pause / resume / sell all: links to the GitHub "Control" workflow. It needs your GitHub
+// sign-in, so this public page holds no keys and nobody else can use the buttons.
+// Decision log: what the bot's self-tuning changed, why, and on how many trades.
+const KNOB = {
+  vol_mult: "volume needed (x normal)", max_extension_pct: "max chase above breakout %", stop_pct: "stop loss %",
+  reward_risk: "profit target (x risk)", last_entry_hhmm: "last entry time", vwap_dip_pct: "dip below VWAP %",
+  rsi_max: "buy when RSI below", min_target_pct: "minimum target %", sma_fast: "fast average (days)",
+  sma_slow: "slow average (days)", lookback_days: "trend lookback (days)", min_return_pct: "minimum trend gain %",
+  rsi_dip: "buy when RSI below", breakout_hours: "breakout window (hours)", target_pct: "profit target %",
+};
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const knob = (k) => KNOB[k] || String(k).replace(/_/g, " ");
+const fmtVal = (k, v) => k === "last_entry_hhmm" ? `${Math.floor(v / 100) % 12 || 12}:${String(v % 100).padStart(2, "0")}` : v;
+function renderLearning() {
+  const L = DATA.learning;
+  $("learn").hidden = !L;
+  if (!L) return;
+  const names = Object.fromEntries(DATA.strategies.map(s => [s.tag, s.label]));
+  const tagOfK = Object.fromEntries(DATA.strategies.map(s => [s.key, s.tag]));
+  const kills = Object.entries(L.killed || {}).map(([k, x]) => `<li>
+      <div class="top"><b>${esc(names[tagOfK[k]] || k)}</b> <span>turned off (kill rule)</span></div>
+      <div class="why">no new buys${x.trades ? ` · after ${esc(x.trades)} trades` : ""}${x.avg_pct != null ? `, avg ${esc(pct(x.avg_pct))}` : ""}</div>
+      <div class="when">${esc(x.time || "")}</div></li>`).join("");
+  $("log").innerHTML = kills + (L.log.length || kills ? L.log.map(e => `<li>
+      <div class="top"><b>${esc(names[e.strategy] || e.strategy)}</b>
+        <span>${esc(knob(e.param))}: ${esc(fmtVal(e.param, e.old))} → <b>${esc(fmtVal(e.param, e.new))}</b></span>
+        <span class="badge">${esc(e.action)}</span></div>
+      <div class="why">${esc(e.reason)}${e.n ? ` · based on ${esc(e.n)} trades` : ""}${e.win_rate != null ? `, ${esc(Math.round(e.win_rate))}% won` : ""}${e.avg_pct != null ? `, avg ${esc(pct(e.avg_pct))}` : ""}</div>
+      <div class="when">${esc(e.time)}${e.to_version ? ` · now settings v${esc(e.to_version)}` : ""}</div></li>`).join("")
+    : `<li class="muted">No changes yet. The bot needs enough closed trades before it adjusts anything.</li>`);
+  const tagOf = Object.fromEntries(DATA.strategies.map(s => [s.key, s.tag]));
+  $("settings").innerHTML = Object.entries(L.current).map(([k, c]) => `<div class="set"><b>${esc(names[tagOf[k]] || k)} (v${esc(c.version)})</b>` +
+    Object.entries(c.settings).map(([p, v]) => `${esc(knob(p))} ${esc(fmtVal(p, v))}`).join(" · ") + `</div>`).join("");
+}
+// Server (practice): the always-on server's would-be buys next to GitHub's real ones, plus a status light.
+function renderServer() {
+  const S = DATA.server;
+  $("srv").hidden = !S;
+  if (!S) return;
+  const up = S.status === "up";
+  $("srv-st").className = "status " + (up ? "on" : "off");
+  const ago = S.last_seen_min <= 1 ? "just now" : `${S.last_seen_min} min ago`;
+  $("srv-t").textContent = (up ? "Server is up" : "Server is down") + ` · last check-in ${ago} (as of this page update)`;
+  $("srv-note").textContent = S.mode === "active"
+    ? "Active: the server places the paper trades; GitHub stands by and takes over if the server goes down."
+    : "Practice mode: the server decides on the same rules but places no orders. Each buy is scored by how far the price has moved since.";
+  const line = (name, x) => `<tr><td>${name}</td><td class="num">${x.buys}</td><td class="num">${x.buys ? `${x.up} of ${x.buys}` : "–"}</td><td class="num ${x.avg_move_pct > 0 ? "up" : x.avg_move_pct < 0 ? "down" : ""}">${x.avg_move_pct == null ? "–" : pct(x.avg_move_pct)}</td></tr>`;
+  $("srv-sum").innerHTML = `<tr><th>Today</th><th class="num">Buys</th><th class="num">Up since buy</th><th class="num">Avg move</th></tr>` +
+    line("Server (practice)", S.server.summary) + line("GitHub (real paper trades)", S.github.summary);
+  const rows = (list) => list.length ? `<tr><th>Time</th><th>Strategy</th><th>Stock</th><th class="num">Buy</th><th class="num">Move</th></tr>` +
+    list.map(t => `<tr><td>${esc(t.time)}</td><td>${esc(t.strategy)}</td><td>${esc(t.symbol)}</td><td class="num">${t.price == null ? "–" : esc(t.price)}</td><td class="num ${t.move_pct > 0 ? "up" : t.move_pct < 0 ? "down" : ""}">${t.move_pct == null ? "–" : pct(t.move_pct)}</td></tr>`).join("")
+    : `<tr><td class="muted">No buys yet today.</td></tr>`;
+  $("srv-a").innerHTML = rows(S.server.trades);
+  $("srv-b").innerHTML = rows(S.github.trades);
+}
+function renderControls() {
+  const repo = DATA.repo;
+  $("controls").hidden = !repo;
+  if (!repo) return;
+  const url = `https://github.com/${repo}/actions/workflows/control.yml`;
+  const paused = DATA.trading === "paused";
+  $("status").className = "status" + (DATA.trading === "on" ? " on" : "");
+  $("status-t").textContent = DATA.trading == null ? "Trading status unknown"
+    : paused ? "Trading is paused" : "Trading is on";
+  const c = DATA.crypto;
+  $("crypto-st").hidden = !c;
+  if (c) $("crypto-st").textContent = "Crypto: " + ({ trading: "trading now", waiting: "waits for the stock market to close",
+    stopped: "stopped until the next stock close (hit its 20% loss limit)" }[c.state] || c.state) +
+    ` · this session ${money(c.session_pnl, true)}`;
+  $("pause").href = url;
+  $("pause").textContent = paused ? "Resume trading" : "Pause trading";
+  $("sell-go").href = url;
+  $("ctl-note").textContent = `Opens GitHub (sign-in needed). Tap Run workflow, choose ${paused ? "resume" : "pause"}, then Run. ` +
+    "Pausing stops new buys. Open positions keep their stop orders; to get out of everything, use Sell all. The status here updates on the next refresh.";
+}
+$("sellall").addEventListener("click", () => { $("confirm").hidden = false; $("sellall").hidden = true; });
+$("sell-cancel").addEventListener("click", () => { $("confirm").hidden = true; $("sellall").hidden = false; });
+
+// Reload: fetch the latest published numbers (the page is rebuilt about hourly while the
+// market is open). Also checks by itself every 5 minutes and whenever the page comes back
+// on screen, so an open tab on the phone stays current.
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (!(m >= 0)) return "";
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} hr ${m % 60} min ago` : `${Math.floor(h / 24)} day${h >= 48 ? "s" : ""} ago`;
+}
+function showFresh(note) {
+  const a = DATA.generated_iso ? ago(DATA.generated_iso) : "", when = a ? ` (${a})` : "";
+  $("fresh").textContent = (note ? note + " · " : "") + `Data updated ${DATA.generated}${when}. New numbers about every hour while the market is open.`;
+}
+async function reload(manual) {
+  const btn = $("reload");
+  if (DEMO) { if (manual) showFresh("Sample page, nothing to reload"); return; }
+  btn.disabled = true; btn.textContent = "Checking…";
+  try {
+    const r = await fetch(`data.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const fresh = await r.json();
+    const changed = fresh.generated_iso !== DATA.generated_iso;
+    DATA = fresh;
+    if (!DATA.periods[period]) period = "today";
+    render();
+    showFresh(manual ? (changed ? "Updated" : "Already up to date") : "");
+  } catch (e) {
+    showFresh(manual ? "Couldn't reach the latest data, try again" : "");
+  } finally {
+    btn.disabled = false; btn.textContent = "Reload";
+  }
+}
+$("reload").addEventListener("click", () => reload(true));
+setInterval(() => { if (!document.hidden) reload(false); }, 5 * 60 * 1000);
+setInterval(() => showFresh(""), 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) reload(false); });
+if (!DATA.periods[period]) period = "today";
+render();
+showFresh("");
+</script>
+</body>
+</html>
